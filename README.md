@@ -58,7 +58,7 @@ Requirements: Node.js 22 or newer and npm.
 
 ## Vercel preview deployment
 
-The repository is configured to build the React client into `public/` and expose the Express API through the root `server.js` entry point. Vercel functions have ephemeral filesystems, so **SQLite is only for local use**. Use the Supabase project for durable Postgres storage. The server uses Supabase's JavaScript client with the project's secret key, which must remain private and server-side.
+The repository is configured as a Vite static frontend with Express-backed Vercel functions under `api/`. The built React client is published from `public/`. Vercel functions have ephemeral filesystems, so **SQLite is only for local use**. Use the Supabase project for durable Postgres storage. The server uses Supabase's JavaScript client with the project's secret key, which must remain private and server-side.
 
 Configure these Vercel project environment variables for **Preview** (and only add Production if a production release is intended):
 
