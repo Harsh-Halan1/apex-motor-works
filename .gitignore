@@ -1,7 +1,6 @@
 node_modules/
 dist/
 *.tsbuildinfo
-/public/
 .env
 .env.*
 !.env.example
