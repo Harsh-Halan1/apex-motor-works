@@ -60,7 +60,7 @@ export function configureApp(app = express()) {
     } catch (error) {
       console.error('Catalog request failed:', error.message);
       const status = error.message.startsWith('Missing configuration:') ? 503 : 502;
-      return response.status(status).json({ error: status === 503 ? error.message : 'Shopify could not return the catalog. Try again shortly.' });
+      return response.status(status).json({ error: status === 503 ? 'Shopify is not configured for this deployment yet.' : 'Shopify could not return the catalog. Try again shortly.' });
     }
   });
 

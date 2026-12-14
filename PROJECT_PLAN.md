@@ -36,7 +36,7 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 3. Implement safe shop-domain validation and the OAuth start/callback flow. **Implemented; real app credentials and callback URL still need configuration.**
 4. Add token persistence and the Admin GraphQL product query with cursor pagination. **Implemented; local SQLite and hosted Postgres adapters are available.**
 5. Connect the React UI to backend status/products endpoints and implement required states. **Implemented.**
-6. Connect the repository to a Vercel preview, configure Supabase and private environment variables, complete Shopify authorization, then verify with the development store and prepare concise demo steps. **Preview branch publishing is approved; Supabase credentials will be added by the user.**
+6. Configure Supabase and private environment variables, complete Shopify authorization, verify with the development store, and prepare concise demo steps. **Vercel project exists; Shopify and Supabase credentials and app-version setup are pending.**
 
 ## Confirmed decisions
 
@@ -63,12 +63,12 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 
 ## Remaining setup decisions and actions
 
-1. Push source to a separate preview branch and create a Vercel **preview** deployment from the existing GitHub repository. The user approved preview-branch publishing; production remains untouched.
+1. The source is published to `preview/apex-catalog-bridge`; `main` now points to the same app snapshot. Vercel tracks `main` as Production and all other branches as Preview. Confirm both React static output and the Express API are routed correctly after the next deployment.
 2. Create the Supabase table by running `supabase/schema.sql`; configure the project URL and secret key privately in Vercel Preview. The user will add the credentials.
 3. Add Shopify app key and secret and the persistent token-encryption key as private Vercel environment variables; set `SHOPIFY_APP_URL` to the preview origin, the known development store domain, `read_products`, and the selected API version. Keep these values out of chat and source control.
 4. Update the Shopify app’s App URL and allowed redirect URL to the Vercel preview origin and callback. Then create/save the app version and authorize the dev store.
 5. Load the preview, connect Shopify, and confirm active, draft, archived, and out-of-stock products are represented.
-6. Decide separately whether a production deployment is wanted. No production deployment or push to `main` has been made.
+6. No Shopify or Supabase credentials have been added to Vercel. The existing deployment was initially triggered as Production before branch tracking was corrected; keep its public alias as a demo endpoint and do not add secrets there unless the user explicitly asks.
 
 ## Shopify account and store setup
 
