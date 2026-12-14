@@ -6,15 +6,20 @@ const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 export function getConfig() {
   const required = ['SHOPIFY_API_KEY', 'SHOPIFY_API_SECRET', 'SHOPIFY_SHOP_DOMAIN', 'SHOPIFY_APP_URL', 'SHOPIFY_TOKEN_ENCRYPTION_KEY'];
   const missing = required.filter((key) => !process.env[key]);
-  if (missing.length) throw new Error(`Missing configuration: ${missing.join(', ')}`);
+  if (missing.length) throw configurationError(`Missing configuration: ${missing.join(', ')}`);
   const tokenKey = Buffer.from(process.env.SHOPIFY_TOKEN_ENCRYPTION_KEY, 'base64');
   if (tokenKey.length !== 32 || tokenKey.toString('base64') !== process.env.SHOPIFY_TOKEN_ENCRYPTION_KEY) {
-    throw new Error('SHOPIFY_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+    throw configurationError('SHOPIFY_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
   }
   const shop = process.env.SHOPIFY_SHOP_DOMAIN.toLowerCase().trim();
-  if (!SHOP_RE.test(shop)) throw new Error('SHOPIFY_SHOP_DOMAIN must be a valid *.myshopify.com domain.');
-  const appUrl = new URL(process.env.SHOPIFY_APP_URL);
-  if (appUrl.protocol !== 'https:' && appUrl.hostname !== 'localhost') throw new Error('SHOPIFY_APP_URL must use HTTPS.');
+  if (!SHOP_RE.test(shop)) throw configurationError('SHOPIFY_SHOP_DOMAIN must be a valid *.myshopify.com domain.');
+  let appUrl;
+  try {
+    appUrl = new URL(process.env.SHOPIFY_APP_URL);
+  } catch {
+    throw configurationError('SHOPIFY_APP_URL must be a valid URL.');
+  }
+  if (appUrl.protocol !== 'https:' && appUrl.hostname !== 'localhost') throw configurationError('SHOPIFY_APP_URL must use HTTPS.');
   return {
     apiKey: process.env.SHOPIFY_API_KEY,
     secret: process.env.SHOPIFY_API_SECRET,
@@ -23,6 +28,12 @@ export function getConfig() {
     apiVersion: process.env.SHOPIFY_API_VERSION || '2026-10',
     scopes: process.env.SHOPIFY_SCOPES || 'read_products',
   };
+}
+
+function configurationError(message) {
+  const error = new Error(message);
+  error.code = 'CONFIGURATION_REQUIRED';
+  return error;
 }
 
 export function createAuthorization() {
@@ -73,7 +84,9 @@ async function readTokenResponse(response) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.access_token) {
     const error = new Error('Shopify could not issue an access token. Check the app settings and try again.');
-    error.code = response.status === 401 ? 'REAUTH_REQUIRED' : 'SHOPIFY_TOKEN_ERROR';
+    error.code = response.status === 401 || (response.status === 400 && ['invalid_grant', 'invalid_request'].includes(payload.error))
+      ? 'REAUTH_REQUIRED'
+      : 'SHOPIFY_TOKEN_ERROR';
     throw error;
   }
   return payload;
@@ -154,7 +167,14 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
       signal: AbortSignal.timeout(30_000),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || payload.errors?.length) throw new Error('Shopify could not return products. Confirm the read_products access and try again.');
+    if (!response.ok || payload.errors?.length) {
+      const unauthorized = response.status === 401 || payload.errors?.some((item) => item.extensions?.code === 'UNAUTHENTICATED');
+      const error = new Error(unauthorized
+        ? 'Shopify access has expired. Connect the store again.'
+        : 'Shopify could not return products. Confirm the read_products access and try again.');
+      if (unauthorized) error.code = 'REAUTH_REQUIRED';
+      throw error;
+    }
     const connection = payload.data?.products;
     if (!connection) throw new Error('Shopify returned an unexpected product response.');
     products.push(...connection.edges.map(({ node }) => ({

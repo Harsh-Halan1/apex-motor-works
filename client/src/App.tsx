@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
+import { BookOpen, Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
 
 type ProductStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED' | string;
 
@@ -20,6 +20,7 @@ type CatalogResponse = {
   connection: { connected: boolean; shop?: string };
   products: Product[];
 };
+type ApiError = Error & { code?: string };
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
 
@@ -39,34 +40,53 @@ function App() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
+  const [configurationMissing, setConfigurationMissing] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has('error')) setError('Shopify authorization could not be completed. Please try connecting again.');
-    void loadCatalog();
+    if (params.get('error') === 'configuration') {
+      setConfigurationMissing(true);
+      setError('Add Shopify app settings to this preview deployment before connecting a store.');
+    } else if (params.has('error')) {
+      setError('Shopify authorization could not be completed. Check the app settings, then try connecting again.');
+    }
+    void loadCatalog(false, params.has('error'));
     if (params.has('error') || params.has('connected')) window.history.replaceState({}, '', window.location.pathname);
   }, []);
 
-  async function loadCatalog(isRefresh = false) {
+  async function loadCatalog(isRefresh = false, preserveExistingError = false) {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
 
     try {
       const response = await fetch('/api/products', { cache: 'no-store' });
-      const payload = await response.json().catch(() => ({})) as Partial<CatalogResponse> & { error?: string };
+      const payload = await response.json().catch(() => ({})) as Partial<CatalogResponse> & { error?: string; code?: string };
       if (response.status === 401) {
         setConnection({ connected: false });
         setProducts([]);
       }
-      if (!response.ok) throw new Error(payload.error || 'The catalog could not be loaded.');
+      if (!response.ok) {
+        setConfigurationMissing(payload.code === 'CONFIGURATION_REQUIRED');
+        const error = new Error(payload.error || 'The catalog could not be loaded.') as ApiError;
+        error.code = payload.code;
+        throw error;
+      }
       if (!payload.connection || !Array.isArray(payload.products)) throw new Error(payload.error || 'The app server returned an unexpected response.');
+      setConfigurationMissing(false);
       setConnection(payload.connection);
       setProducts(payload.products);
       setLastSynced(new Date());
-      setError('');
+      if (!preserveExistingError) setError('');
     } catch (cause) {
+      const apiError = cause as ApiError;
       const message = cause instanceof Error ? cause.message : 'The catalog could not be loaded.';
-      setError(message.includes('Failed to fetch') ? 'The app server is unavailable. Start the app server and try again.' : message);
+      if (apiError.code === 'CONFIGURATION_REQUIRED') {
+        setError('Add Shopify app settings to this preview deployment before connecting a store.');
+      } else if (apiError.code === 'REAUTH_REQUIRED') {
+        setError('Shopify access expired. Connect the store again to continue.');
+      } else {
+        setError(message.includes('Failed to fetch') ? 'The app server is unavailable. Start the app server and try again.' : message);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -95,7 +115,7 @@ function App() {
     <main className="page-shell">
       <header className="site-header">
         <a className="brand" href="#catalog" aria-label="Apex Motor Works catalog">
-          <span className="brand-mark" aria-hidden="true">A</span>
+          <span className="brand-mark" aria-hidden="true"><BookOpen size={17} strokeWidth={1.8} /></span>
           <span className="brand-name">APEX <span>MOTOR WORKS</span></span>
         </a>
         <div className="header-context"><span className="context-rule" /> Catalog Bridge</div>
@@ -106,13 +126,13 @@ function App() {
           <div>
             <p className="section-kicker">Shopify integration</p>
             <h1 id="page-title">Products</h1>
-            <p className="page-description">A clear view of the parts and accessories in your store.</p>
+            <p className="page-description">Products, prices, and stock from your Shopify store.</p>
           </div>
           <ConnectionControl
             connected={connection.connected}
             shop={connection.shop}
-            loading={loading}
             refreshing={refreshing}
+            configurationMissing={configurationMissing}
             onConnect={connectShopify}
             onRefresh={() => void loadCatalog(true)}
           />
@@ -175,6 +195,7 @@ function App() {
             loading={loading}
             connected={connection.connected}
             hasQuery={Boolean(query)}
+            configurationMissing={configurationMissing}
           />
 
           <footer className="catalog-footer">
@@ -190,12 +211,12 @@ function App() {
 }
 
 function ConnectionControl({
-  connected, shop, loading, refreshing, onConnect, onRefresh,
+  connected, shop, refreshing, configurationMissing, onConnect, onRefresh,
 }: {
   connected: boolean;
   shop?: string;
-  loading: boolean;
   refreshing: boolean;
+  configurationMissing: boolean;
   onConnect: () => void;
   onRefresh: () => void;
 }) {
@@ -203,8 +224,8 @@ function ConnectionControl({
     return (
       <div className="connection-control">
         <span className="connection-indicator" aria-hidden="true" />
-        <div className="connection-copy"><strong>Shopify not connected</strong><span>Authorize access to your product catalog.</span></div>
-        <button className="primary-button" onClick={onConnect} disabled={loading}>Connect Shopify <span aria-hidden="true">↗</span></button>
+        <div className="connection-copy"><strong>{configurationMissing ? 'Shopify setup needed' : 'Shopify not connected'}</strong><span>{configurationMissing ? 'Add the app settings to this preview to enable access.' : 'Authorize read-only access to your product catalog.'}</span></div>
+        <button className="primary-button" onClick={onConnect} disabled={configurationMissing}>Connect Shopify <span aria-hidden="true">↗</span></button>
       </div>
     );
   }
@@ -220,11 +241,12 @@ function ConnectionControl({
   );
 }
 
-function ProductTable({ products, loading, connected, hasQuery }: {
+function ProductTable({ products, loading, connected, hasQuery, configurationMissing }: {
   products: Product[];
   loading: boolean;
   connected: boolean;
   hasQuery: boolean;
+  configurationMissing: boolean;
 }) {
   return (
     <div className="table-scroll" role="region" aria-label="Product catalog table" aria-busy={loading} tabIndex={0}>
@@ -245,8 +267,8 @@ function ProductTable({ products, loading, connected, hasQuery }: {
           {!loading && !connected && (
             <tr><td className="table-state empty-state" colSpan={6}>
               <span className="empty-symbol"><PackageSearch size={23} aria-hidden="true" /></span>
-              <strong>Your catalog starts here</strong>
-              <span>Connect the Apex Motor Works Shopify store to view its product records.</span>
+              <strong>{configurationMissing ? 'Shopify setup is required' : 'Your product catalog starts here'}</strong>
+              <span>{configurationMissing ? 'Once this preview is configured, connect the store to load its products.' : 'Connect your Shopify store to load product details and inventory.'}</span>
             </td></tr>
           )}
           {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} />)}

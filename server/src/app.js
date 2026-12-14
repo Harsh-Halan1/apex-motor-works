@@ -48,7 +48,7 @@ export function configureApp(app = express()) {
           if (error.code === 'REAUTH_REQUIRED') {
             await deleteInstallation(shop);
             clearSession(response);
-            return response.status(401).json({ error: 'Shopify access expired. Connect the store again.' });
+            return response.status(401).json({ code: 'REAUTH_REQUIRED', error: 'Shopify access expired. Connect the store again.' });
           }
           console.error('Shopify token refresh failed:', error.message);
           return response.status(502).json({ error: 'Shopify could not refresh access. Try again shortly.' });
@@ -59,8 +59,17 @@ export function configureApp(app = express()) {
       return response.json({ connection: { connected: true, shop }, products });
     } catch (error) {
       console.error('Catalog request failed:', error.message);
-      const status = error.message.startsWith('Missing configuration:') ? 503 : 502;
-      return response.status(status).json({ error: status === 503 ? 'Shopify is not configured for this deployment yet.' : 'Shopify could not return the catalog. Try again shortly.' });
+      if (error.code === 'REAUTH_REQUIRED') {
+        const { shop } = getConfig();
+        await deleteInstallation(shop);
+        clearSession(response);
+        return response.status(401).json({ code: 'REAUTH_REQUIRED', error: 'Shopify access expired. Connect the store again.' });
+      }
+      const status = error.code === 'CONFIGURATION_REQUIRED' ? 503 : 502;
+      return response.status(status).json({
+        code: status === 503 ? 'CONFIGURATION_REQUIRED' : 'CATALOG_UNAVAILABLE',
+        error: status === 503 ? 'Shopify setup is needed for this deployment.' : 'Shopify could not return the catalog. Try again shortly.',
+      });
     }
   });
 
@@ -70,7 +79,8 @@ export function configureApp(app = express()) {
       response.cookie(STATE_COOKIE, state, stateCookieOptions());
       return response.redirect(url);
     } catch (error) {
-      return response.redirect(`/?error=${encodeURIComponent(error.message)}`);
+      const reason = error.code === 'CONFIGURATION_REQUIRED' ? 'configuration' : 'authorization';
+      return response.redirect(`/?error=${reason}`);
     }
   });
 
