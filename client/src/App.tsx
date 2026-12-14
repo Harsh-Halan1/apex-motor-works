@@ -268,7 +268,7 @@ function ProductTable({ products, loading, connected, hasQuery, configurationMis
             <tr><td className="table-state empty-state" colSpan={6}>
               <span className="empty-symbol"><PackageSearch size={23} aria-hidden="true" /></span>
               <strong>{configurationMissing ? 'Shopify setup is required' : 'Your product catalog starts here'}</strong>
-              <span>{configurationMissing ? 'Once this preview is configured, connect the store to load its products.' : 'Connect your Shopify store to load product details and inventory.'}</span>
+              <span>{configurationMissing ? 'After setup, connect your store to load products and inventory.' : 'Connect your Shopify store to load product details and inventory.'}</span>
             </td></tr>
           )}
           {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} />)}

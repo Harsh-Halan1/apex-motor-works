@@ -93,6 +93,7 @@ h1 { margin-block-end: 8px; color: var(--ink); font-size: clamp(32px, 4vw, 40px)
 }
 .primary-button { background: #243c2e; color: #fff; }
 .primary-button:hover:not(:disabled) { background: var(--green-dark); }
+.primary-button:disabled { border-color: #d8ded8; background: #e8ece8; color: #5f6a61; opacity: 1; }
 .secondary-button { border-color: #dce2dc; background: #fff; color: #37463d; }
 .secondary-button:hover:not(:disabled) { border-color: #aebdb1; background: #f8faf7; }
 .secondary-button:disabled, .primary-button:disabled { opacity: .62; }
@@ -118,7 +119,8 @@ h1 { margin-block-end: 8px; color: var(--ink); font-size: clamp(32px, 4vw, 40px)
 .catalog-heading-row h2 { margin-block-end: 4px; color: #243128; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
 .catalog-count { margin: 0; color: #68746b; font-size: 12px; }
 .catalog-toolbar { min-block-size: 55px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-inline: 16px 18px; border-block: 1px solid var(--line); }
-.status-tabs { min-inline-size: 0; display: flex; align-self: stretch; align-items: stretch; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+.status-tabs { min-inline-size: 0; flex: 1 1 auto; display: flex; align-self: stretch; align-items: stretch; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.status-tabs::-webkit-scrollbar { display: none; }
 .status-tab { position: relative; min-block-size: 54px; display: inline-flex; align-items: center; gap: 7px; padding-inline: 9px; border: 0; background: transparent; color: #606b63; font-size: 12px; white-space: nowrap; }
 .status-tab::after { position: absolute; inset-inline: 8px; inset-block-end: -1px; block-size: 2px; background: transparent; content: ""; }
 .status-tab:hover:not(:disabled) { color: var(--ink); }
