@@ -63,12 +63,12 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 
 ## Remaining setup decisions and actions
 
-1. The source is published to `preview/apex-catalog-bridge`; `main` retains the previously approved app snapshot. Vercel tracks `main` as Production and all other branches as Preview. Preview verification showed that the API worked but Vite assets were not served through the Express catch-all, so the Vercel setup is being changed to static Vite output plus API functions.
+1. The source is published to `preview/apex-catalog-bridge`. The preview now serves the React catalog and `/api/health` successfully using static Vite output plus Express-backed API functions. `main` is being fast-forwarded to this verified setup; Vercel tracks `main` as Production and all other branches as Preview.
 2. Create the Supabase table by running `supabase/schema.sql`; configure the project URL and secret key privately in Vercel Preview. The user will add the credentials.
 3. Add Shopify app key and secret and the persistent token-encryption key as private Vercel environment variables; set `SHOPIFY_APP_URL` to the preview origin, the known development store domain, `read_products`, and the selected API version. Keep these values out of chat and source control.
 4. Update the Shopify app’s App URL and allowed redirect URL to the Vercel preview origin and callback. Then create/save the app version and authorize the dev store.
 5. Load the preview, connect Shopify, and confirm active, draft, archived, and out-of-stock products are represented.
-6. No Shopify or Supabase credentials have been added to Vercel. The existing deployment was initially triggered as Production before branch tracking was corrected; keep its public alias as a demo endpoint and do not add secrets there unless the user explicitly asks.
+6. No Shopify or Supabase credentials have been added to Vercel. The production app will show the disconnected setup state until configured. Add credentials only to the Preview environment for this demo unless the user asks for a production connection.
 
 ## Shopify account and store setup
 
