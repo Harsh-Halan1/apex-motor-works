@@ -44,7 +44,7 @@ Requirements: Node.js 22 or newer and npm.
 
    For local HTTP-only development, use `SHOPIFY_APP_URL=http://localhost:5173` and `COOKIE_SECURE=false`. Shopify OAuth needs a reachable HTTPS callback, so local OAuth requires a secure tunnel; alternatively use a Vercel preview URL.
 
-3. In the Shopify Dev Dashboard app version, set **App URL** to the same origin as `SHOPIFY_APP_URL`, set the allowed redirect URL to `<origin>/api/shopify/callback`, and request `read_products`. The URL must match exactly. Save/publish the app version before connecting the development store.
+3. In the Shopify Dev Dashboard app version, set **App URL** to the same origin as `SHOPIFY_APP_URL`, set the allowed redirect URL to `<origin>/api/shopify/callback`, and request `read_products`. Keep **Embed app in Shopify admin** unchecked. Enable **Use legacy install flow** because this standalone frontend uses Shopify's authorization-code OAuth callback. The URL must match exactly. Save/publish the app version before connecting the development store.
 
 4. Start both local services:
 

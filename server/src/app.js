@@ -65,10 +65,11 @@ export function configureApp(app = express()) {
         clearSession(response);
         return response.status(401).json({ code: 'REAUTH_REQUIRED', error: 'Shopify access expired. Connect the store again.' });
       }
-      const status = error.code === 'CONFIGURATION_REQUIRED' ? 503 : 502;
+      const status = ['CONFIGURATION_REQUIRED', 'STORAGE_CONFIGURATION_REQUIRED', 'STORAGE_SCHEMA_REQUIRED'].includes(error.code) ? 503 : 502;
+      const code = status === 503 ? error.code : 'CATALOG_UNAVAILABLE';
       return response.status(status).json({
-        code: status === 503 ? 'CONFIGURATION_REQUIRED' : 'CATALOG_UNAVAILABLE',
-        error: status === 503 ? 'Shopify setup is needed for this deployment.' : 'Shopify could not return the catalog. Try again shortly.',
+        code,
+        error: status === 503 ? error.message : 'Shopify could not return the catalog. Try again shortly.',
       });
     }
   });
@@ -79,7 +80,11 @@ export function configureApp(app = express()) {
       response.cookie(STATE_COOKIE, state, stateCookieOptions());
       return response.redirect(url);
     } catch (error) {
-      const reason = error.code === 'CONFIGURATION_REQUIRED' ? 'configuration' : 'authorization';
+      const reason = error.code === 'CONFIGURATION_REQUIRED'
+        ? 'configuration'
+        : error.code === 'STORAGE_CONFIGURATION_REQUIRED'
+          ? 'storage_configuration'
+          : 'authorization';
       return response.redirect(`/?error=${reason}`);
     }
   });
@@ -95,6 +100,8 @@ export function configureApp(app = express()) {
       return response.redirect(`${authorization.config.appUrl}/?connected=1`);
     } catch (error) {
       console.error('Shopify callback failed:', error.message);
+      if (error.code === 'STORAGE_CONFIGURATION_REQUIRED') return response.redirect('/?error=storage_configuration');
+      if (error.code === 'STORAGE_SCHEMA_REQUIRED') return response.redirect('/?error=storage_schema');
       return response.redirect('/?error=authorization');
     }
   });

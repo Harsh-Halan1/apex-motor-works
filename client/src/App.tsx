@@ -41,12 +41,21 @@ function App() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [configurationMissing, setConfigurationMissing] = useState(false);
+  const [storageMissing, setStorageMissing] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('error') === 'configuration') {
       setConfigurationMissing(true);
       setError('Add Shopify app settings to this preview deployment before connecting a store.');
+    } else if (params.get('error') === 'storage_configuration') {
+      setConfigurationMissing(true);
+      setStorageMissing(true);
+      setError('Add the Supabase URL and server-only key to this Preview deployment before connecting a store.');
+    } else if (params.get('error') === 'storage_schema') {
+      setConfigurationMissing(true);
+      setStorageMissing(true);
+      setError('The Supabase installation table is missing. Apply supabase/schema.sql, then try again.');
     } else if (params.has('error')) {
       setError('Shopify authorization could not be completed. Check the app settings, then try connecting again.');
     }
@@ -66,22 +75,35 @@ function App() {
         setProducts([]);
       }
       if (!response.ok) {
-        setConfigurationMissing(payload.code === 'CONFIGURATION_REQUIRED');
+        const needsStorage = payload.code === 'STORAGE_CONFIGURATION_REQUIRED' || payload.code === 'STORAGE_SCHEMA_REQUIRED';
+        setConfigurationMissing(payload.code === 'CONFIGURATION_REQUIRED' || needsStorage);
+        setStorageMissing(needsStorage);
         const error = new Error(payload.error || 'The catalog could not be loaded.') as ApiError;
         error.code = payload.code;
         throw error;
       }
       if (!payload.connection || !Array.isArray(payload.products)) throw new Error(payload.error || 'The app server returned an unexpected response.');
-      setConfigurationMissing(false);
       setConnection(payload.connection);
       setProducts(payload.products);
       setLastSynced(new Date());
-      if (!preserveExistingError) setError('');
+      if (!preserveExistingError) {
+        setConfigurationMissing(false);
+        setStorageMissing(false);
+        setError('');
+      }
     } catch (cause) {
       const apiError = cause as ApiError;
       const message = cause instanceof Error ? cause.message : 'The catalog could not be loaded.';
       if (apiError.code === 'CONFIGURATION_REQUIRED') {
         setError('Add Shopify app settings to this preview deployment before connecting a store.');
+      } else if (apiError.code === 'STORAGE_CONFIGURATION_REQUIRED') {
+        setConfigurationMissing(true);
+        setStorageMissing(true);
+        setError('Add the Supabase URL and server-only key to this Preview deployment before connecting a store.');
+      } else if (apiError.code === 'STORAGE_SCHEMA_REQUIRED') {
+        setConfigurationMissing(true);
+        setStorageMissing(true);
+        setError('The Supabase installation table is missing. Apply supabase/schema.sql, then try again.');
       } else if (apiError.code === 'REAUTH_REQUIRED') {
         setError('Shopify access expired. Connect the store again to continue.');
       } else {
@@ -133,6 +155,7 @@ function App() {
             shop={connection.shop}
             refreshing={refreshing}
             configurationMissing={configurationMissing}
+            storageMissing={storageMissing}
             onConnect={connectShopify}
             onRefresh={() => void loadCatalog(true)}
           />
@@ -196,6 +219,7 @@ function App() {
             connected={connection.connected}
             hasQuery={Boolean(query)}
             configurationMissing={configurationMissing}
+            storageMissing={storageMissing}
           />
 
           <footer className="catalog-footer">
@@ -211,20 +235,23 @@ function App() {
 }
 
 function ConnectionControl({
-  connected, shop, refreshing, configurationMissing, onConnect, onRefresh,
+  connected, shop, refreshing, configurationMissing, storageMissing, onConnect, onRefresh,
 }: {
   connected: boolean;
   shop?: string;
   refreshing: boolean;
   configurationMissing: boolean;
+  storageMissing: boolean;
   onConnect: () => void;
   onRefresh: () => void;
 }) {
+  const setupHeading = storageMissing ? 'Supabase setup needed' : 'Shopify setup needed';
+  const setupCopy = storageMissing ? 'Configure hosted storage before connecting.' : 'Add the app settings to this preview to enable access.';
   if (!connected) {
     return (
       <div className="connection-control">
         <span className="connection-indicator" aria-hidden="true" />
-        <div className="connection-copy"><strong>{configurationMissing ? 'Shopify setup needed' : 'Shopify not connected'}</strong><span>{configurationMissing ? 'Add the app settings to this preview to enable access.' : 'Authorize read-only access to your product catalog.'}</span></div>
+        <div className="connection-copy"><strong>{configurationMissing ? setupHeading : 'Shopify not connected'}</strong><span>{configurationMissing ? setupCopy : 'Authorize read-only access to your product catalog.'}</span></div>
         <button className="primary-button" onClick={onConnect} disabled={configurationMissing}>Connect Shopify <span aria-hidden="true">↗</span></button>
       </div>
     );
@@ -241,13 +268,18 @@ function ConnectionControl({
   );
 }
 
-function ProductTable({ products, loading, connected, hasQuery, configurationMissing }: {
+function ProductTable({ products, loading, connected, hasQuery, configurationMissing, storageMissing }: {
   products: Product[];
   loading: boolean;
   connected: boolean;
   hasQuery: boolean;
   configurationMissing: boolean;
+  storageMissing: boolean;
 }) {
+  const setupHeading = storageMissing ? 'Supabase setup is required' : 'Shopify setup is required';
+  const setupCopy = storageMissing
+    ? 'Set up durable token storage before connecting the store.'
+    : 'After setup, connect your store to load products and inventory.';
   return (
     <div className="table-scroll" role="region" aria-label="Product catalog table" aria-busy={loading} tabIndex={0}>
       <table className="product-table">
@@ -267,8 +299,8 @@ function ProductTable({ products, loading, connected, hasQuery, configurationMis
           {!loading && !connected && (
             <tr><td className="table-state empty-state" colSpan={6}>
               <span className="empty-symbol"><PackageSearch size={23} aria-hidden="true" /></span>
-              <strong>{configurationMissing ? 'Shopify setup is required' : 'Your product catalog starts here'}</strong>
-              <span>{configurationMissing ? 'After setup, connect your store to load products and inventory.' : 'Connect your Shopify store to load product details and inventory.'}</span>
+              <strong>{configurationMissing ? setupHeading : 'Your product catalog starts here'}</strong>
+              <span>{configurationMissing ? setupCopy : 'Connect your Shopify store to load product details and inventory.'}</span>
             </td></tr>
           )}
           {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} />)}

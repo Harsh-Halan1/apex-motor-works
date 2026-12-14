@@ -49,7 +49,9 @@ async function createBackend() {
   const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (supabaseUrl || supabaseKey) {
     if (!supabaseUrl || !supabaseKey) {
-      throw new Error('Both SUPABASE_URL and SUPABASE_SECRET_KEY are required for hosted storage.');
+      const error = new Error('Both SUPABASE_URL and SUPABASE_SECRET_KEY are required for hosted storage.');
+      error.code = 'STORAGE_CONFIGURATION_REQUIRED';
+      throw error;
     }
     const { createClient } = await import('@supabase/supabase-js');
     const client = createClient(supabaseUrl, supabaseKey, {
@@ -58,7 +60,11 @@ async function createBackend() {
     return { kind: 'supabase', client };
   }
 
-  if (process.env.VERCEL === '1') throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required in Vercel; local SQLite is not durable there.');
+  if (process.env.VERCEL === '1') {
+    const error = new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required in Vercel; local SQLite is not durable there.');
+    error.code = 'STORAGE_CONFIGURATION_REQUIRED';
+    throw error;
+  }
   const filename = resolve(process.env.SHOP_DATA_PATH || fileURLToPath(new URL('../data/shop.sqlite', import.meta.url)));
   mkdirSync(dirname(filename), { recursive: true });
   const { DatabaseSync } = await import('node:sqlite');
@@ -77,7 +83,14 @@ async function createBackend() {
 }
 
 function throwSupabaseError(action, error) {
-  if (error) throw new Error(`Supabase ${action} failed: ${error.message}`);
+  if (error) {
+    const missingTable = error.code === '42P01' || error.code === 'PGRST205';
+    const setupError = new Error(missingTable
+      ? 'The Supabase shop_installation table is missing. Apply supabase/schema.sql before connecting the store.'
+      : `Supabase ${action} failed. Check the Preview storage settings and try again.`);
+    setupError.code = missingTable ? 'STORAGE_SCHEMA_REQUIRED' : 'STORAGE_UNAVAILABLE';
+    throw setupError;
+  }
 }
 
 export async function saveInstallation({ shop, accessToken, refreshToken, scope, accessExpiresAt, refreshExpiresAt }) {

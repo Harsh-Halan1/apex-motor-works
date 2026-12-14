@@ -20,6 +20,12 @@ export function getConfig() {
     throw configurationError('SHOPIFY_APP_URL must be a valid URL.');
   }
   if (appUrl.protocol !== 'https:' && appUrl.hostname !== 'localhost') throw configurationError('SHOPIFY_APP_URL must use HTTPS.');
+  if (process.env.VERCEL === '1') {
+    const storageKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!process.env.SUPABASE_URL || !storageKey) {
+      throw configurationError('Vercel deployments require Supabase settings for durable Shopify token storage.', 'STORAGE_CONFIGURATION_REQUIRED');
+    }
+  }
   return {
     apiKey: process.env.SHOPIFY_API_KEY,
     secret: process.env.SHOPIFY_API_SECRET,
@@ -30,9 +36,9 @@ export function getConfig() {
   };
 }
 
-function configurationError(message) {
+function configurationError(message, code = 'CONFIGURATION_REQUIRED') {
   const error = new Error(message);
-  error.code = 'CONFIGURATION_REQUIRED';
+  error.code = code;
   return error;
 }
 
