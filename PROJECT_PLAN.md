@@ -63,7 +63,7 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 
 ## Remaining setup decisions and actions
 
-1. The source is published to `preview/apex-catalog-bridge`. The preview now serves the React catalog and `/api/health` successfully using static Vite output plus Express-backed API functions. `main` is being fast-forwarded to this verified setup; Vercel tracks `main` as Production and all other branches as Preview.
+1. The source is published to `preview/apex-catalog-bridge`, and `main` is synced to the verified setup. Both the preview and Production URL serve the React catalog and `/api/health` successfully using static Vite output plus Express-backed API functions. Vercel tracks `main` as Production and all other branches as Preview.
 2. Create the Supabase table by running `supabase/schema.sql`; configure the project URL and secret key privately in Vercel Preview. The user will add the credentials.
 3. Add Shopify app key and secret and the persistent token-encryption key as private Vercel environment variables; set `SHOPIFY_APP_URL` to the preview origin, the known development store domain, `read_products`, and the selected API version. Keep these values out of chat and source control.
 4. Update the Shopify app’s App URL and allowed redirect URL to the Vercel preview origin and callback. Then create/save the app version and authorize the dev store.
