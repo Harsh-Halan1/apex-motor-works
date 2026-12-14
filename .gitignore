@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+/public/
+.env
+.env.*
+!.env.example
+Assignment.docx
+server/data/
+npm-debug.log*

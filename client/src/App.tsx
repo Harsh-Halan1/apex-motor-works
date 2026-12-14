@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
+
+type ProductStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED' | string;
+
+type Product = {
+  id: string;
+  title: string;
+  status: ProductStatus;
+  vendor: string;
+  productType: string;
+  updatedAt: string;
+  inventory: string;
+  price: string;
+  imageUrl: string | null;
+  imageAlt: string;
+};
+
+type CatalogResponse = {
+  connection: { connected: boolean; shop?: string };
+  products: Product[];
+};
+
+type StatusFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
+
+const statusFilters: Array<{ value: StatusFilter; label: string }> = [
+  { value: 'ALL', label: 'All products' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'ARCHIVED', label: 'Archived' },
+];
+
+function App() {
+  const [connection, setConnection] = useState<CatalogResponse['connection']>({ connected: false });
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('error')) setError('Shopify authorization could not be completed. Please try connecting again.');
+    void loadCatalog();
+    if (params.has('error') || params.has('connected')) window.history.replaceState({}, '', window.location.pathname);
+  }, []);
+
+  async function loadCatalog(isRefresh = false) {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+
+    try {
+      const response = await fetch('/api/products', { cache: 'no-store' });
+      const payload = await response.json().catch(() => ({})) as Partial<CatalogResponse> & { error?: string };
+      if (response.status === 401) {
+        setConnection({ connected: false });
+        setProducts([]);
+      }
+      if (!response.ok) throw new Error(payload.error || 'The catalog could not be loaded.');
+      if (!payload.connection || !Array.isArray(payload.products)) throw new Error(payload.error || 'The app server returned an unexpected response.');
+      setConnection(payload.connection);
+      setProducts(payload.products);
+      setLastSynced(new Date());
+      setError('');
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'The catalog could not be loaded.';
+      setError(message.includes('Failed to fetch') ? 'The app server is unavailable. Start the app server and try again.' : message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }
+
+  const counts = useMemo(() => ({
+    ALL: products.length,
+    ACTIVE: products.filter((product) => product.status === 'ACTIVE').length,
+    DRAFT: products.filter((product) => product.status === 'DRAFT').length,
+    ARCHIVED: products.filter((product) => product.status === 'ARCHIVED').length,
+  }), [products]);
+
+  const filteredProducts = useMemo(() => products.filter((product) => {
+    const matchesStatus = statusFilter === 'ALL' || product.status === statusFilter;
+    const searchText = `${product.title} ${product.vendor} ${product.productType} ${product.id}`.toLowerCase();
+    return matchesStatus && searchText.includes(query.trim().toLowerCase());
+  }), [products, query, statusFilter]);
+
+  function connectShopify() {
+    setError('');
+    window.location.assign('/api/shopify/connect');
+  }
+
+  return (
+    <main className="page-shell">
+      <header className="site-header">
+        <a className="brand" href="#catalog" aria-label="Apex Motor Works catalog">
+          <span className="brand-mark" aria-hidden="true">A</span>
+          <span className="brand-name">APEX <span>MOTOR WORKS</span></span>
+        </a>
+        <div className="header-context"><span className="context-rule" /> Catalog Bridge</div>
+      </header>
+
+      <section className="catalog-page" id="catalog" aria-labelledby="page-title">
+        <div className="page-intro">
+          <div>
+            <p className="section-kicker">Shopify integration</p>
+            <h1 id="page-title">Products</h1>
+            <p className="page-description">A clear view of the parts and accessories in your store.</p>
+          </div>
+          <ConnectionControl
+            connected={connection.connected}
+            shop={connection.shop}
+            loading={loading}
+            refreshing={refreshing}
+            onConnect={connectShopify}
+            onRefresh={() => void loadCatalog(true)}
+          />
+        </div>
+
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <CircleAlert size={16} aria-hidden="true" />
+            <span>{error}</span>
+            <button className="icon-button notice-dismiss" onClick={() => setError('')} aria-label="Dismiss message"><X size={16} /></button>
+          </div>
+        )}
+
+        {connection.connected && (
+          <div className="store-line" aria-label={`Connected store ${connection.shop}`}>
+            <span className="store-check"><Check size={12} aria-hidden="true" /></span>
+            <span className="store-label">Connected store</span>
+            <span className="store-domain">{connection.shop}</span>
+            <span className="store-line-separator" aria-hidden="true">/</span>
+            <span className="sync-copy">{lastSynced ? `Synced ${lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Ready to sync'}</span>
+          </div>
+        )}
+
+        <section className="catalog-panel" aria-labelledby="catalog-heading">
+          <div className="catalog-heading-row">
+            <div>
+              <h2 id="catalog-heading">Store catalog</h2>
+              <p className="catalog-count" aria-live="polite">
+                {loading ? 'Loading products…' : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'product' : 'products'}`}
+                {!loading && query && ` matching “${query}”`}
+              </p>
+            </div>
+          </div>
+
+          <div className="catalog-toolbar">
+            <div className="status-tabs" role="group" aria-label="Filter products by status">
+              {statusFilters.map((filter) => (
+                <button
+                  className={`status-tab ${statusFilter === filter.value ? 'is-selected' : ''}`}
+                  key={filter.value}
+                  aria-pressed={statusFilter === filter.value}
+                  onClick={() => setStatusFilter(filter.value)}
+                  disabled={!connection.connected}
+                >
+                  <span>{filter.label}</span>
+                  {connection.connected && <span className="tab-count">{counts[filter.value]}</span>}
+                </button>
+              ))}
+            </div>
+            <label className="search-field">
+              <Search size={16} aria-hidden="true" />
+              <span className="visually-hidden">Search products</span>
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products" disabled={!connection.connected} />
+              {query && <button className="search-clear" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}
+            </label>
+          </div>
+
+          <ProductTable
+            products={filteredProducts}
+            loading={loading}
+            connected={connection.connected}
+            hasQuery={Boolean(query)}
+          />
+
+          <footer className="catalog-footer">
+            <span className="footer-mark" aria-hidden="true" />
+            <span>Product data provided by Shopify Admin</span>
+            {connection.connected && <span className="scope-note">Read-only access</span>}
+          </footer>
+        </section>
+
+      </section>
+    </main>
+  );
+}
+
+function ConnectionControl({
+  connected, shop, loading, refreshing, onConnect, onRefresh,
+}: {
+  connected: boolean;
+  shop?: string;
+  loading: boolean;
+  refreshing: boolean;
+  onConnect: () => void;
+  onRefresh: () => void;
+}) {
+  if (!connected) {
+    return (
+      <div className="connection-control">
+        <span className="connection-indicator" aria-hidden="true" />
+        <div className="connection-copy"><strong>Shopify not connected</strong><span>Authorize access to your product catalog.</span></div>
+        <button className="primary-button" onClick={onConnect} disabled={loading}>Connect Shopify <span aria-hidden="true">↗</span></button>
+      </div>
+    );
+  }
+  return (
+    <div className="connection-control connected-control">
+      <span className="connection-indicator is-connected" aria-hidden="true" />
+      <div className="connection-copy"><strong>Shopify connected</strong><span>{shop}</span></div>
+      <button className="secondary-button" onClick={onRefresh} disabled={refreshing}>
+        <RefreshCw size={15} className={refreshing ? 'refreshing' : ''} aria-hidden="true" />
+        {refreshing ? 'Refreshing' : 'Refresh'}
+      </button>
+    </div>
+  );
+}
+
+function ProductTable({ products, loading, connected, hasQuery }: {
+  products: Product[];
+  loading: boolean;
+  connected: boolean;
+  hasQuery: boolean;
+}) {
+  return (
+    <div className="table-scroll" role="region" aria-label="Product catalog table" aria-busy={loading} tabIndex={0}>
+      <table className="product-table">
+        <caption className="visually-hidden">Products in the connected Shopify store</caption>
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Status</th>
+            <th scope="col">Price</th>
+            <th scope="col">Inventory</th>
+            <th scope="col">Product type</th>
+            <th scope="col">Last updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading && <tr><td className="table-state" colSpan={6}><LoaderCircle className="loading-icon" size={18} aria-hidden="true" /> Loading your catalog</td></tr>}
+          {!loading && !connected && (
+            <tr><td className="table-state empty-state" colSpan={6}>
+              <span className="empty-symbol"><PackageSearch size={23} aria-hidden="true" /></span>
+              <strong>Your catalog starts here</strong>
+              <span>Connect the Apex Motor Works Shopify store to view its product records.</span>
+            </td></tr>
+          )}
+          {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} />)}
+          {!loading && connected && products.length === 0 && (
+            <tr><td className="table-state empty-state compact-empty" colSpan={6}>
+              <span className="empty-symbol"><PackageSearch size={22} aria-hidden="true" /></span>
+              <strong>{hasQuery ? 'No matching products' : 'No products in this view'}</strong>
+              <span>{hasQuery ? 'Try another name, vendor, or product type.' : 'Choose another status filter to see more of the catalog.'}</span>
+            </td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ProductRow({ product }: { product: Product }) {
+  const statusName = product.status.toLowerCase();
+  const displayStatus = statusName.charAt(0).toUpperCase() + statusName.slice(1);
+  const updated = product.updatedAt ? new Date(product.updatedAt) : null;
+  return (
+    <tr>
+      <th className="product-name-cell" scope="row">
+        <div className="product-cell">
+          <span className="product-image">
+            {product.imageUrl ? <img src={product.imageUrl} alt={product.imageAlt || ''} loading="lazy" /> : <ImageOff size={17} aria-hidden="true" />}
+          </span>
+          <span className="product-copy"><strong>{product.title}</strong><span className="product-vendor">{product.vendor || 'Apex Motor Works'} <span aria-hidden="true">·</span> #{product.id}</span></span>
+        </div>
+      </th>
+      <td><span className={`status-badge status-${statusName}`}>{displayStatus}</span></td>
+      <td className="price-cell">{product.price || '—'}</td>
+      <td className={product.inventory === '0' ? 'inventory-empty' : 'inventory-cell'}>{product.inventory === 'Not tracked' ? 'Not tracked' : `${product.inventory} in stock`}</td>
+      <td className="type-cell">{product.productType || '—'}</td>
+      <td className="updated-cell">{updated && !Number.isNaN(updated.valueOf()) ? updated.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
+    </tr>
+  );
+}
+
+export default App;
