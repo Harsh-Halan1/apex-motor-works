@@ -1,5 +1,7 @@
 # Apex Catalog Bridge
 
+For a recording outline and code explanation, see [Demo walkthrough](./DEMO_WALKTHROUGH.md).
+
 A small Shopify product catalog integration for Apex Motor Works. The React app connects to Shopify through a Node.js/Express backend, then shows products across active, draft, archived, and unlisted statuses.
 
 ## What it does
