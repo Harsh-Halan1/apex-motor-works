@@ -152,6 +152,7 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
   const endpoint = `https://${shop}/admin/api/${apiVersion}/graphql.json`;
   const products = [];
   let cursor = null;
+  let hasNextPage = false;
   let pages = 0;
   do {
     const response = await fetch(endpoint, {
@@ -198,9 +199,10 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
       imageAlt: node.featuredImage?.altText || node.title,
     })));
     cursor = connection.pageInfo.endCursor;
+    hasNextPage = connection.pageInfo.hasNextPage;
     pages += 1;
     if (pages > 100) throw new Error('Catalog exceeds the demo request limit.');
-  } while (connection.pageInfo.hasNextPage && cursor);
+  } while (hasNextPage && cursor);
   return products;
 }
 
