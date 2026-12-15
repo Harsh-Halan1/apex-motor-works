@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -37,7 +37,8 @@ try {
       socket.send(JSON.stringify({ id: requestId, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
     });
   }
-  for (const name of ['wheel', 'rotor', 'coilover', 'filter', 'caliper', 'intake']) {
+  const names = (await readdir('client/public/parts')).filter(name => name.endsWith('.svg')).map(name => name.slice(0, -4));
+  for (const name of names) {
     const svg = await readFile(`client/public/parts/${name}.svg`, 'utf8');
     const expression = `(async () => {
       const image = new Image();
@@ -50,11 +51,11 @@ try {
       bg.addColorStop(0, '#f7f5ef'); bg.addColorStop(1, '#e0e3df');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 1200);
       ctx.drawImage(image, 0, 206, 1200, 788);
-      return canvas.toDataURL('image/png').split(',')[1];
+      return canvas.toDataURL('image/jpeg', .92).split(',')[1];
     })()`;
     const result = await evaluate(expression);
     if (result.exceptionDetails || !result.result?.value) throw new Error(`Could not render ${name}`);
-    await writeFile(`client/public/parts/${name}.png`, Buffer.from(result.result.value, 'base64'));
+    await writeFile(`client/public/parts/${name}.jpg`, Buffer.from(result.result.value, 'base64'));
   }
 } finally {
   socket?.close();

@@ -422,6 +422,12 @@ const componentStudies: Record<string, { image: string; note: string }> = {
   'Apex Panel Air Filter': { image: 'filter', note: 'Match the airbox dimensions to the vehicle specification.' },
   'Apex Performance Brake Caliper': { image: 'caliper', note: 'Confirm rotor clearance, mounting and hydraulic compatibility.' },
   'Apex Intake Coupler Kit': { image: 'intake', note: 'Verify pipe diameters and routing before fitting.' },
+  'Apex Carbon-Style Mirror Caps': { image: 'mirror', note: 'Confirm mirror housing shape and indicator cutouts before fitting.' },
+  'Apex Honeycomb Front Grille': { image: 'grille', note: 'Check bumper mounting tabs and sensor positions before fitting.' },
+  'Apex Front Aero Splitter': { image: 'splitter', note: 'Confirm bumper profile, mounting points and ground clearance.' },
+  'Apex Rear Fin Diffuser': { image: 'diffuser', note: 'Check bumper shape and exhaust clearance before fitting.' },
+  'Apex Twin Exhaust Tip Set': { image: 'exhaust', note: 'Verify outlet diameter and mounting clearance.' },
+  'Apex Shift Paddle Extensions': { image: 'paddle', note: 'Confirm the original paddle shape and attachment method.' },
 };
 
 function ProductDetails({ product, onClose }: { product: Product; onClose: () => void }) {
