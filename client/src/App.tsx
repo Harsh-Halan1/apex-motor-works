@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
 
 type ProductStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED' | 'UNLISTED';
 
@@ -43,6 +43,7 @@ function App() {
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [configurationMissing, setConfigurationMissing] = useState(false);
   const [storageMissing, setStorageMissing] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -139,28 +140,34 @@ function App() {
     <main className="page-shell">
       <header className="site-header">
         <a className="brand" href="#catalog" aria-label="Apex Motor Works catalog">
-          <span className="brand-mark" aria-hidden="true"><BookOpen size={17} strokeWidth={1.8} /></span>
+          <span className="brand-mark" aria-hidden="true"><ApexMark /></span>
           <span className="brand-name">Apex <span>Motor Works</span></span>
         </a>
-        <div className="header-context"><span className="context-rule" /> Catalog Bridge</div>
+        <div className="header-context"><span className="context-rule" /> Catalog Bridge <span className="header-edition">/ 01</span></div>
       </header>
 
       <section className="catalog-page" id="catalog" aria-labelledby="page-title">
         <div className="page-intro">
-          <div>
-            <p className="section-kicker">Shopify catalog</p>
-            <h1 id="page-title">Products</h1>
-            <p className="page-description">Products, prices, and stock from your Shopify store.</p>
+          <div className="intro-copy">
+            <p className="section-kicker"><span className="kicker-line" /> Apex / Parts department</p>
+            <h1 id="page-title">Parts register<span className="title-period">.</span></h1>
+            <p className="page-description">A live view of the components, pricing and stock in your Shopify catalog.</p>
+            <ConnectionControl
+              connected={connection.connected}
+              shop={connection.shop}
+              refreshing={refreshing}
+              configurationMissing={configurationMissing}
+              storageMissing={storageMissing}
+              onConnect={connectShopify}
+              onRefresh={() => void loadCatalog(true)}
+            />
           </div>
-          <ConnectionControl
-            connected={connection.connected}
-            shop={connection.shop}
-            refreshing={refreshing}
-            configurationMissing={configurationMissing}
-            storageMissing={storageMissing}
-            onConnect={connectShopify}
-            onRefresh={() => void loadCatalog(true)}
-          />
+          <div className="intro-figure" aria-hidden="true">
+            <span className="figure-cross cross-top">+</span>
+            <span className="figure-cross cross-bottom">+</span>
+            <img src="/parts/wheel.svg" alt="" />
+            <span className="figure-label"><b>FIG. 01</b> / Alloy wheel study</span>
+          </div>
         </div>
 
         {error && !configurationMissing && (
@@ -190,6 +197,7 @@ function App() {
                 {!loading && query && ` matching “${query}”`}
               </p>
             </div>
+            <span className="register-label">CAT / 001</span>
           </div>
 
           <div className="catalog-toolbar">
@@ -220,6 +228,7 @@ function App() {
             loading={loading}
             connected={connection.connected}
             hasQuery={Boolean(query)}
+            onSelect={setSelectedProduct}
           />
 
           <footer className="catalog-footer">
@@ -229,6 +238,7 @@ function App() {
         </section>
 
       </section>
+      {selectedProduct && <ProductDetails product={selectedProduct} onClose={() => setSelectedProduct(null)} />}
     </main>
   );
 }
@@ -267,11 +277,12 @@ function ConnectionControl({
   );
 }
 
-function ProductTable({ products, loading, connected, hasQuery }: {
+function ProductTable({ products, loading, connected, hasQuery, onSelect }: {
   products: Product[];
   loading: boolean;
   connected: boolean;
   hasQuery: boolean;
+  onSelect: (product: Product) => void;
 }) {
   return (
     <div className="catalog-data" aria-busy={loading}>
@@ -297,7 +308,7 @@ function ProductTable({ products, loading, connected, hasQuery }: {
                 <span>Connect the store to load product details and inventory.</span>
               </td></tr>
             )}
-            {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} />)}
+            {!loading && connected && products.map((product) => <ProductRow product={product} key={product.id} onSelect={onSelect} />)}
             {!loading && connected && products.length === 0 && (
               <tr><td className="table-state empty-state compact-empty" colSpan={6}>
                 <span className="empty-symbol"><PackageSearch size={22} aria-hidden="true" /></span>
@@ -316,7 +327,7 @@ function ProductTable({ products, loading, connected, hasQuery }: {
           <strong>Your catalog will appear here</strong>
           <span>Connect the store to load product details and inventory.</span>
         </li>}
-        {!loading && connected && products.map((product) => <ProductCard product={product} key={product.id} />)}
+        {!loading && connected && products.map((product) => <ProductCard product={product} key={product.id} onSelect={onSelect} />)}
         {!loading && connected && products.length === 0 && <li className="mobile-state empty-state">
           <span className="empty-symbol"><PackageSearch size={22} aria-hidden="true" /></span>
           <strong>{hasQuery ? 'No matching products' : 'No products in this view'}</strong>
@@ -329,9 +340,10 @@ function ProductTable({ products, loading, connected, hasQuery }: {
 
 interface ProductRowProps {
   readonly product: Product;
+  readonly onSelect: (product: Product) => void;
 }
 
-function ProductRow({ product }: ProductRowProps) {
+function ProductRow({ product, onSelect }: ProductRowProps) {
   const statusName = product.status.toLowerCase();
   const displayStatus = statusName.charAt(0).toUpperCase() + statusName.slice(1);
   return (
@@ -341,7 +353,7 @@ function ProductRow({ product }: ProductRowProps) {
           <span className="product-image">
             {product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : <ImageOff size={17} aria-hidden="true" />}
           </span>
-          <span className="product-copy"><strong>{product.title}</strong><span className="product-vendor">{product.vendor || 'Apex Motor Works'} <span aria-hidden="true">·</span> #{product.id}</span></span>
+          <span className="product-copy"><button className="product-link" onClick={() => onSelect(product)}>{product.title} <ArrowUpRight size={13} aria-hidden="true" /></button><span className="product-vendor">{product.vendor || 'Apex Motor Works'} <span aria-hidden="true">·</span> #{product.id}</span></span>
         </div>
       </th>
       <td><span className={`status-badge status-${statusName}`}>{displayStatus}</span></td>
@@ -355,9 +367,10 @@ function ProductRow({ product }: ProductRowProps) {
 
 interface ProductCardProps {
   readonly product: Product;
+  readonly onSelect: (product: Product) => void;
 }
 
-function ProductCard({ product }: ProductCardProps) {
+function ProductCard({ product, onSelect }: ProductCardProps) {
   const statusName = product.status.toLowerCase();
   const displayStatus = statusName.charAt(0).toUpperCase() + statusName.slice(1);
   const inventoryClass = product.inventory === '0' ? 'inventory-empty' : 'inventory-cell';
@@ -370,7 +383,7 @@ function ProductCard({ product }: ProductCardProps) {
             {product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : <ImageOff size={17} aria-hidden="true" />}
           </span>
           <div className="product-copy">
-            <h3 className="mobile-product-title">{product.title}</h3>
+            <h3 className="mobile-product-title"><button className="product-link" onClick={() => onSelect(product)}>{product.title} <ArrowUpRight size={13} aria-hidden="true" /></button></h3>
             <span className="product-vendor">{product.vendor || 'Apex Motor Works'} <span aria-hidden="true">·</span> #{product.id}</span>
           </div>
           <span className={`status-badge status-${statusName}`}>{displayStatus}</span>
@@ -391,6 +404,65 @@ function formatUpdatedAt(value: string) {
   return updated && !Number.isNaN(updated.valueOf())
     ? updated.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : '—';
+}
+
+function ApexMark() {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 2 28 9v14L16 30 4 23V9Z" stroke="currentColor" strokeWidth="1.6" />
+      <path d="m9 22 7-13 7 13h-4l-3-6-3 6Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+const componentStudies: Record<string, { image: string; note: string }> = {
+  'Apex 10-Spoke Alloy Wheel': { image: 'wheel', note: 'Confirm wheel diameter, offset and bolt pattern before fitment.' },
+  'Apex Slotted Brake Rotor': { image: 'rotor', note: 'Verify disc dimensions and hub pattern against the vehicle.' },
+  'Apex Adjustable Coilover': { image: 'coilover', note: 'Check mounting points and axle load before installation.' },
+  'Apex Panel Air Filter': { image: 'filter', note: 'Match the airbox dimensions to the vehicle specification.' },
+  'Apex Performance Brake Caliper': { image: 'caliper', note: 'Confirm rotor clearance, mounting and hydraulic compatibility.' },
+  'Apex Intake Coupler Kit': { image: 'intake', note: 'Verify pipe diameters and routing before fitting.' },
+};
+
+function ProductDetails({ product, onClose }: { product: Product; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const study = componentStudies[product.title];
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="detail-dialog"
+      aria-labelledby="detail-title"
+      onClose={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+    >
+      <div className="detail-inner">
+        <div className="detail-top">
+          <span className="detail-index">Apex / Component record</span>
+          <button className="icon-button" onClick={() => dialog.current?.close()} aria-label="Close product details"><X size={19} /></button>
+        </div>
+        <div className="detail-art">
+          {study ? <img src={`/parts/${study.image}.svg`} alt={`Component illustration of ${product.title}`} /> :
+            product.imageUrl ? <img src={product.imageUrl} alt={product.imageAlt} /> : <ImageOff size={34} aria-label="No product image" />}
+        </div>
+        <div className="detail-body">
+          <p className="detail-index">Shopify ID / {product.id}</p>
+          <h2 id="detail-title">{product.title}</h2>
+          <dl className="detail-specs">
+            <div><dt>Status</dt><dd>{product.status.charAt(0) + product.status.slice(1).toLowerCase()}</dd></div>
+            <div><dt>Price</dt><dd>{product.price || '—'}</dd></div>
+            <div><dt>Inventory</dt><dd>{product.inventory === 'Not tracked' ? product.inventory : `${product.inventory} in stock`}</dd></div>
+            <div><dt>Product type</dt><dd>{product.productType || '—'}</dd></div>
+            <div><dt>Vendor</dt><dd>{product.vendor || '—'}</dd></div>
+            <div><dt>Last updated</dt><dd>{formatUpdatedAt(product.updatedAt)}</dd></div>
+          </dl>
+          {study && <p className="fitment-note"><strong>Fitment check</strong>{study.note} Illustration is schematic.</p>}
+        </div>
+      </div>
+    </dialog>
+  );
 }
 
 export default App;

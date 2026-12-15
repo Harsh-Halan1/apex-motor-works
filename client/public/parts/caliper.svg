@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#eef1eb"/><stop offset=".22" stop-color="#aab5b8"/><stop offset=".46" stop-color="#e1e6e2"/><stop offset=".7" stop-color="#89979c"/><stop offset="1" stop-color="#c9d1ce"/></linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75858b"/><stop offset=".45" stop-color="#3f5059"/><stop offset="1" stop-color="#25343c"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffb375"/><stop offset=".5" stop-color="#d97939"/><stop offset="1" stop-color="#a34d22"/></linearGradient>
+  </defs>
+  <g transform="translate(320 205) rotate(-14)">
+  <path d="M -128 -42 Q -113 -95 -62 -100 L 64 -100 Q 108 -91 126 -52 L 139 15 Q 140 59 99 78 L 60 75 L 62 26 L 87 13 L 72 -25 L -62 -25 L -84 12 L -64 36 L -73 81 L -110 67 Q -147 44 -142 2 Z" fill="url(#dark)" stroke="#34434c" stroke-width="4"/>
+  <path d="M -126 -52 Q -112 -92 -60 -94 L 59 -94 Q 103 -87 119 -48 L 104 -23 L 68 -40 L -66 -40 L -94 -15 Z" fill="url(#orange)" stroke="#814321" stroke-width="3"/>
+  <path d="M -58 -72 L 57 -72 M -45 -58 L 45 -58" stroke="#9f4d28" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="-104" cy="22" r="12" fill="url(#steel)" /><circle cx="-104" cy="22" r="5" fill="url(#dark)" /><circle cx="104" cy="22" r="12" fill="url(#steel)" /><circle cx="104" cy="22" r="5" fill="url(#dark)" /></g>
+  </svg>
