@@ -63,7 +63,7 @@ export function configureApp(app = express()) {
       const products = await fetchAllProducts({ shop, accessToken: installation.accessToken, apiVersion });
       return response.json({ connection: { connected: true, shop }, products });
     } catch (error) {
-      console.error('Catalog request failed:', error.message);
+      console.error('Catalog request failed:', error.message, { code: error.code || 'UNKNOWN', storageCode: error.storageCode });
       if (error.code === 'REAUTH_REQUIRED') {
         const { shop } = getConfig();
         await deleteInstallation(shop);
@@ -71,10 +71,10 @@ export function configureApp(app = express()) {
         return response.status(401).json({ code: 'REAUTH_REQUIRED', error: 'Shopify access expired. Connect the store again.' });
       }
       const status = ['CONFIGURATION_REQUIRED', 'STORAGE_CONFIGURATION_REQUIRED', 'STORAGE_SCHEMA_REQUIRED'].includes(error.code) ? 503 : 502;
-      const code = status === 503 ? error.code : 'CATALOG_UNAVAILABLE';
+      const code = status === 503 ? error.code : error.code === 'STORAGE_UNAVAILABLE' ? error.code : 'CATALOG_UNAVAILABLE';
       return response.status(status).json({
         code,
-        error: status === 503 ? error.message : 'Shopify could not return the catalog. Try again shortly.',
+        error: status === 503 || code === 'STORAGE_UNAVAILABLE' ? error.message : 'Shopify could not return the catalog. Try again shortly.',
       });
     }
   });

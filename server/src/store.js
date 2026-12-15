@@ -89,6 +89,7 @@ function throwSupabaseError(action, error) {
       ? 'The Supabase shop_installation table is missing. Apply supabase/schema.sql before connecting the store.'
       : `Supabase ${action} failed. Check the Preview storage settings and try again.`);
     setupError.code = missingTable ? 'STORAGE_SCHEMA_REQUIRED' : 'STORAGE_UNAVAILABLE';
+    setupError.storageCode = typeof error.code === 'string' && /^[A-Z0-9_]{1,32}$/i.test(error.code) ? error.code : 'unknown';
     throw setupError;
   }
 }

@@ -174,6 +174,8 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload.errors?.length) {
+      const codes = (payload.errors || []).map((item) => item.extensions?.code).filter((code) => typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code));
+      console.error('Shopify catalog GraphQL failed:', { status: response.status, codes });
       const unauthorized = response.status === 401 || payload.errors?.some((item) => item.extensions?.code === 'UNAUTHENTICATED');
       const error = new Error(unauthorized
         ? 'Shopify access has expired. Connect the store again.'
