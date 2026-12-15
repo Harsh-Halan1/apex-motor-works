@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, CircleAlert, ImageOff, LoaderCircle, PackageSearch, RefreshCw, Search, X } from 'lucide-react';
 
-type ProductStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED' | string;
+type ProductStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED' | 'UNLISTED';
 
 type Product = {
   id: string;
@@ -22,13 +22,14 @@ type CatalogResponse = {
 };
 type ApiError = Error & { code?: string };
 
-type StatusFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
+type StatusFilter = 'ALL' | ProductStatus;
 
 const statusFilters: Array<{ value: StatusFilter; label: string }> = [
   { value: 'ALL', label: 'All products' },
   { value: 'ACTIVE', label: 'Active' },
   { value: 'DRAFT', label: 'Draft' },
   { value: 'ARCHIVED', label: 'Archived' },
+  { value: 'UNLISTED', label: 'Unlisted' },
 ];
 
 function App() {
@@ -120,6 +121,7 @@ function App() {
     ACTIVE: products.filter((product) => product.status === 'ACTIVE').length,
     DRAFT: products.filter((product) => product.status === 'DRAFT').length,
     ARCHIVED: products.filter((product) => product.status === 'ARCHIVED').length,
+    UNLISTED: products.filter((product) => product.status === 'UNLISTED').length,
   }), [products]);
 
   const filteredProducts = useMemo(() => products.filter((product) => {

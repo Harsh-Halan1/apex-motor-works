@@ -55,7 +55,7 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 
 ## Current implementation and deployment path
 
-- The React catalog uses a compact, responsive product table with search and status filters. It displays product image, title, vendor, Shopify product ID, price range, inventory, type, status, and last-updated date.
+- The React catalog uses a compact, responsive product table with search and status filters for Active, Draft, Archived, and Unlisted products. It displays product image, title, vendor, Shopify product ID, price range, inventory, type, status, and last-updated date.
 - The Express API starts Shopify OAuth, checks the callback signature and state cookie, exchanges the code for expiring offline credentials, refreshes credentials when needed, and reads the complete product list through the Admin GraphQL API. Access and refresh tokens are encrypted with AES-256-GCM before database writes.
 - The browser receives only a signed, HTTP-only session cookie. Shopify tokens stay encrypted in the server-side database; local development uses SQLite and Vercel uses Supabase Postgres with a private secret key.
 - Vercel serves the built React client and Express API from the same origin. The active Preview origin is `https://apex-motor-works-git-previe-a33378-harshhalani89-2762s-projects.vercel.app`, with `/api/shopify/callback` configured as the Shopify redirect URI.

@@ -160,6 +160,7 @@ h1 { margin-block-end: 8px; color: var(--ink); font-size: clamp(32px, 4vw, 40px)
 .status-active { border-color: #d8e9dc; background: #edf5ee; color: #316b47; }
 .status-draft { border-color: #eadfbe; background: #f8f3e5; color: #7d622b; }
 .status-archived { border-color: #e4e6e3; background: #f1f2f0; color: #5e6961; }
+.status-unlisted { border-color: #d8e1ee; background: #eff3f8; color: #4c6178; }
 .price-cell { color: #27362c !important; font-family: var(--mono); font-size: 10px !important; white-space: nowrap; }
 .inventory-cell, .inventory-empty { white-space: nowrap; }
 .inventory-cell { color: #526057 !important; }
