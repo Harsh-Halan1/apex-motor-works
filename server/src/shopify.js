@@ -161,7 +161,7 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
         query: `query ProductCatalog($after: String) {
           products(first: 250, after: $after) {
             edges { cursor node {
-              id title status vendor productType updatedAt totalInventory
+              id title status vendor productType updatedAt totalInventory tracksInventory
               featuredImage { url altText }
               priceRangeV2 { minVariantPrice { amount currencyCode } maxVariantPrice { amount currencyCode } }
             } }
@@ -190,7 +190,7 @@ export async function fetchAllProducts({ shop, accessToken, apiVersion }) {
       vendor: node.vendor,
       productType: node.productType,
       updatedAt: node.updatedAt,
-      inventory: Number.isFinite(node.totalInventory) ? String(node.totalInventory) : 'Not tracked',
+      inventory: node.tracksInventory && Number.isFinite(node.totalInventory) ? String(node.totalInventory) : 'Not tracked',
       price: formatPrice(node.priceRangeV2),
       imageUrl: node.featuredImage?.url || null,
       imageAlt: node.featuredImage?.altText || node.title,
