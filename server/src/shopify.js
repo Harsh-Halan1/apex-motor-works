@@ -229,8 +229,10 @@ export function createShopSession(shop, secret = getConfig().secret) {
 }
 
 export function verifyShopSession(value, secret = getConfig().secret) {
-  if (!value || !value.includes('.')) return null;
-  const [shop, signature] = value.split('.');
+  const separator = value?.lastIndexOf('.') ?? -1;
+  if (separator <= 0) return null;
+  const shop = value.slice(0, separator);
+  const signature = value.slice(separator + 1);
   if (!SHOP_RE.test(shop)) return null;
   const expected = createHmac('sha256', secret).update(`catalog-session:${shop}`).digest('hex');
   return safeEqualHex(expected, signature) ? shop : null;
