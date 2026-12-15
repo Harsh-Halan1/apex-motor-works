@@ -92,4 +92,4 @@ Do not commit credentials, copy secrets into tickets or chat, or use the Product
 
 - The single-store setting is explicit in the environment; this is a focused assignment demo, not a multi-merchant SaaS app.
 - Shopify product data is read-only. The app does not create or update products.
-- The Shopify Dev Dashboard app setup is separate from Vercel deployment. The callback cannot be finalized until the preview origin exists.
+- The Shopify Dev Dashboard app is configured with the stable Preview origin and its `/api/shopify/callback` redirect.

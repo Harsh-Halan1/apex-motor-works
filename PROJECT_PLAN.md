@@ -33,10 +33,10 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 
 1. Create the Shopify developer account and development store; register the app in the Dev Dashboard. **Done.**
 2. Finish the React and Node scaffold, environment example, local run guide, and Vercel configuration. **Done.**
-3. Implement safe shop-domain validation and the OAuth start/callback flow. **Implemented and configured for the Preview URL; the connection attempt currently stops at Shopify's store-level two-factor-authentication requirement.**
-4. Add token persistence and the Admin GraphQL product query with cursor pagination. **Implemented with local SQLite and hosted Postgres adapters; live token storage and product retrieval still need end-to-end verification after authorization.**
+3. Implement safe shop-domain validation and the OAuth start/callback flow. **Done.** Shopify authorization succeeded on Preview.
+4. Add token persistence and the Admin GraphQL product query with cursor pagination. **Done.** The connected Preview displayed the store catalog after authorization.
 5. Connect the React UI to backend status/products endpoints and implement required states. **Implemented.**
-6. Configure Supabase and private environment variables, complete Shopify authorization, verify with the development store, and prepare concise demo steps. **Preview environment variables are present; Shopify authorization is waiting on store-level two-factor authentication.**
+6. Configure Supabase and private environment variables, complete Shopify authorization, verify with the development store, and prepare concise demo steps. **Done.** The user confirmed the Preview displays 17 products after connecting.
 
 ## Confirmed decisions
 
@@ -59,15 +59,15 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 - The Express API starts Shopify OAuth, checks the callback signature and state cookie, exchanges the code for expiring offline credentials, refreshes credentials when needed, and reads the complete product list through the Admin GraphQL API. Access and refresh tokens are encrypted with AES-256-GCM before database writes.
 - The browser receives only a signed, HTTP-only session cookie. Shopify tokens stay encrypted in the server-side database; local development uses SQLite and Vercel uses Supabase Postgres with a private secret key.
 - Vercel serves the built React client and Express API from the same origin. The active Preview origin is `https://apex-motor-works-git-previe-a33378-harshhalani89-2762s-projects.vercel.app`, with `/api/shopify/callback` configured as the Shopify redirect URI.
-- The Vercel Preview project has the required Shopify and Supabase environment-variable names configured. The user supplied a screenshot confirming the entries; secret values are not inspected or copied into the repository. Supabase schema readiness has not yet been verified by a successful token write.
+- The Vercel Preview project has the required Shopify and Supabase environment variables configured. The connected catalog screenshot shows 17 products, including 15 active, one draft and one archived product.
 
 ## Remaining setup decisions and actions
 
 1. The source is published to `preview/apex-catalog-bridge`. Its Preview deployment is Ready and the stable Preview URL serves the React catalog. `origin/main` remains at the existing Production commit; this project work has not changed Production.
 2. The user confirmed the Shopify and Supabase variables are configured for the Preview environment. Never copy their values into chat or source control.
 3. The released Shopify app version points to the stable Preview origin and its `/api/shopify/callback` redirect. Starting OAuth reaches the intended dev store with the `read_products` scope.
-4. Shopify currently returns `[TFA] Unauthorized Access. This store requires two-factor authentication.` The user must resolve the store/account authentication requirement before the OAuth grant can continue. Stop before approving any app installation or access grant and verify the scope with the user at that point.
-5. After authorization, confirm that the callback stores encrypted tokens in Supabase and that the UI loads the complete catalog, including active, draft, archived, and out-of-stock products. If the token-table schema is missing, ask the user to apply `supabase/schema.sql` in the Supabase SQL Editor before retrying.
+4. Shopify authorization succeeded after the user completed sign-in. The Preview now shows the connected store.
+5. The user confirmed the catalog loads with 17 products and status counts. The screenshot also shows tracked and untracked inventory displays.
 6. Keep all app work and credentials in Preview for this demo. Do not change Vercel Production or `main` unless the user explicitly requests a Production release.
 
 ## Shopify account and store setup

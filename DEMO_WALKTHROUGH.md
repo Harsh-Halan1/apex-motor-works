@@ -17,4 +17,4 @@
 
 ## Before recording
 
-Complete Shopify authorization and confirm that actual products appear. If storage reports a missing table, apply `supabase/schema.sql` in the Supabase SQL Editor. Keep credentials and passkey prompts out of the recording. The live authorization and product retrieval still need verification.
+The Preview connection was confirmed with 17 products. Before recording, open the Preview and refresh the catalog. If storage reports a missing table, apply `supabase/schema.sql` in the Supabase SQL Editor. Keep credentials and passkey prompts out of the recording.
