@@ -17,4 +17,4 @@
 
 ## Before recording
 
-The Preview connection was confirmed with 17 products. Before recording, open the Preview and refresh the catalog. If storage reports a missing table, apply `supabase/schema.sql` in the Supabase SQL Editor. Keep credentials and passkey prompts out of the recording.
+The original Preview connection was confirmed with 17 sample products. Shopify now contains 12 Apex automotive parts. Before recording, open the Preview and refresh the catalog. If storage reports a missing table, apply `supabase/schema.sql` in the Supabase SQL Editor. Keep credentials and passkey prompts out of the recording.

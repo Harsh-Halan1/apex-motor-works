@@ -59,16 +59,16 @@ Use SQLite for local development. Use Supabase Postgres for Vercel because serve
 - The Express API starts Shopify OAuth, checks the callback signature and state cookie, exchanges the code for expiring offline credentials, refreshes credentials when needed, and reads the complete product list through the Admin GraphQL API. Access and refresh tokens are encrypted with AES-256-GCM before database writes.
 - The browser receives only a signed, HTTP-only session cookie. Shopify tokens stay encrypted in the server-side database; local development uses SQLite and Vercel uses Supabase Postgres with a private secret key.
 - Vercel serves the built React client and Express API from the same origin. The active Preview origin is `https://apex-motor-works-git-previe-a33378-harshhalani89-2762s-projects.vercel.app`, with `/api/shopify/callback` configured as the Shopify redirect URI.
-- The Vercel Preview project has the required Shopify and Supabase environment variables configured. The connected catalog screenshot shows 17 products, including 15 active, one draft and one archived product.
+- The Vercel Preview project has the required Shopify and Supabase environment variables configured. The original connection displayed 17 sample products. Those samples were subsequently deleted with approval and replaced by 12 Apex automotive parts.
 
 ## Remaining setup decisions and actions
 
-1. The source is published to `preview/apex-catalog-bridge`. Its Preview deployment is Ready and the stable Preview URL serves the React catalog. `origin/main` remains at the existing Production commit; this project work has not changed Production.
+1. The source is published to `preview/apex-catalog-bridge` and `main`. Check the Vercel deployment and production environment settings before using the production connection.
 2. The user confirmed the Shopify and Supabase variables are configured for the Preview environment. Never copy their values into chat or source control.
 3. The released Shopify app version points to the stable Preview origin and its `/api/shopify/callback` redirect. Starting OAuth reaches the intended dev store with the `read_products` scope.
 4. Shopify authorization succeeded after the user completed sign-in. The Preview now shows the connected store.
-5. The user confirmed the catalog loads with 17 products and status counts. The screenshot also shows tracked and untracked inventory displays.
-6. Keep all app work and credentials in Preview for this demo. Do not change Vercel Production or `main` unless the user explicitly requests a Production release.
+5. Shopify Admin confirmed the 12 Apex products, their images and sample stock quantities. They are excluded from the Online Store channel.
+6. The Shopify callback currently targets Preview. A production connection requires production environment variables and a matching allowed Shopify callback URL.
 
 ## Shopify account and store setup
 
