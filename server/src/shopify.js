@@ -2,10 +2,15 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
+const PRODUCTION_APP_URL = 'https://apex-motor-works-six.vercel.app';
 
 export function getConfig() {
-  const required = ['SHOPIFY_API_KEY', 'SHOPIFY_API_SECRET', 'SHOPIFY_SHOP_DOMAIN', 'SHOPIFY_APP_URL', 'SHOPIFY_TOKEN_ENCRYPTION_KEY'];
+  const appUrlValue = process.env.VERCEL_ENV === 'production'
+    ? process.env.SHOPIFY_PRODUCTION_APP_URL || PRODUCTION_APP_URL
+    : process.env.SHOPIFY_APP_URL;
+  const required = ['SHOPIFY_API_KEY', 'SHOPIFY_API_SECRET', 'SHOPIFY_SHOP_DOMAIN', 'SHOPIFY_TOKEN_ENCRYPTION_KEY'];
   const missing = required.filter((key) => !process.env[key]);
+  if (!appUrlValue) missing.push('SHOPIFY_APP_URL');
   if (missing.length) throw configurationError(`Missing configuration: ${missing.join(', ')}`);
   const tokenKey = Buffer.from(process.env.SHOPIFY_TOKEN_ENCRYPTION_KEY, 'base64');
   if (tokenKey.length !== 32 || tokenKey.toString('base64') !== process.env.SHOPIFY_TOKEN_ENCRYPTION_KEY) {
@@ -15,7 +20,7 @@ export function getConfig() {
   if (!SHOP_RE.test(shop)) throw configurationError('SHOPIFY_SHOP_DOMAIN must be a valid *.myshopify.com domain.');
   let appUrl;
   try {
-    appUrl = new URL(process.env.SHOPIFY_APP_URL);
+    appUrl = new URL(appUrlValue);
   } catch {
     throw configurationError('SHOPIFY_APP_URL must be a valid URL.');
   }
