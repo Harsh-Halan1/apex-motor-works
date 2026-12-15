@@ -121,7 +121,7 @@ for (const part of parts) await writeFile(`client/public/parts/${part.art}.svg`,
 await mkdir('catalog', { recursive: true });
 const quote = value => '"' + String(value).replaceAll('"', '""') + '"';
 const headers = ['URL handle','Title','Description','Vendor','Product type','Tags','Published on online store','Status','Option1 name','Option1 value','SKU','Price','Inventory tracker','Inventory quantity','Continue selling when out of stock','Fulfillment service','Product image URL','Image alt text'];
-const origin = process.env.CATALOG_ASSET_ORIGIN || 'https://apex-motor-works-git-previe-a33378-harshhalani89-2762s-projects.vercel.app';
+const origin = process.env.CATALOG_ASSET_ORIGIN || 'https://raw.githubusercontent.com/Harsh-Halan1/apex-motor-works/preview/apex-catalog-bridge/client/public';
 const rows = parts.map(p => [
   p.title.toLowerCase().replaceAll(' ', '-'), p.title, `<p>${p.detail}</p>`, 'Apex Motor Works', p.type,
   `apex-demo, ${p.code}`, 'false', 'active', 'Title', 'Default Title', p.code, p.price.toFixed(2), 'shopify', p.qty, 'deny', 'manual',

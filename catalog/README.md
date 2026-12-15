@@ -4,7 +4,7 @@
 
 The styling selection draws category inspiration from [Carbon Accents](https://www.carbonaccents.co.uk/). Apex names, illustrations, prices and fitment notes are original demonstration data. No specific vehicle compatibility has been verified.
 
-The image URLs point to the stable Vercel Preview alias. Deploy the assets and check that the JPEG URLs are accessible without signing in before importing. If Preview protection blocks Shopify from downloading them, upload the JPEGs from `client/public/parts` to Shopify Files and replace the image URLs with the resulting links.
+The image URLs point to the public GitHub raw files on the Preview branch. The Vercel Preview requires sign-in, so Shopify cannot download images from that origin. Keep the branch and image paths available until import finishes. If GitHub access changes, upload the JPEGs from `client/public/parts` to Shopify Files and replace the URLs with the resulting links.
 
 ## Import
 
