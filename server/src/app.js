@@ -12,7 +12,12 @@ const SESSION_COOKIE = 'apex_catalog_session';
 
 function readCookie(request, name) {
   const item = request.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name}=`));
-  return item ? decodeURIComponent(item.slice(name.length + 1)) : '';
+  if (!item) return '';
+  try {
+    return decodeURIComponent(item.slice(name.length + 1));
+  } catch {
+    return '';
+  }
 }
 
 function clearSession(response) {
